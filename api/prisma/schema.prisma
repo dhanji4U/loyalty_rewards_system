@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id                            Int                 @id @default(autoincrement())
+  name                          String
+  email                         String
+  password                      String
+  role                          Role
+  permissions                   Json?
+  created_at                    DateTime            @default(now())
+  updated_at                    DateTime            @updatedAt
+  is_active                     Boolean             @default(true)
+  is_deleted                    Boolean             @default(false)
+  last_login                    DateTime            @default(now())
+  login_status                  LoginStatus
+  profile_image                 String              @default("default.jpg")
+  country_code                  String?
+  phone                         String?
+  reset_token                   String?
+  reset_token_expires           DateTime?
+  petrol_pump_admins            PetrolPumpAdmin[]
+  redemptions                   Redemption[]
+  redemption_requests           RedemptionRequest[]
+  approved_redemption_requests  RedemptionRequest[] @relation("ApprovedBy")
+  requested_redemption_requests RedemptionRequest[] @relation("RequestedBy")
+  transactions                  Transaction[]
+}
+
+model Customer {
+  id                  Int                 @id @default(autoincrement())
+  name                String
+  email               String?
+  phone               String?
+  profile_image       String              @default("default.jpg")
+  total_earned        Float               @default(0)
+  total_redeemed      Float               @default(0)
+  current_balance     Float               @default(0)
+  created_at          DateTime            @default(now())
+  updated_at          DateTime            @updatedAt
+  is_active           Boolean             @default(true)
+  is_deleted          Boolean             @default(false)
+  country_code        String?
+  redemptions         Redemption[]
+  redemption_requests RedemptionRequest[]
+  transactions        Transaction[]
+}
+
+model PetrolPump {
+  id                  Int                 @id @default(autoincrement())
+  name                String
+  latitude            Float
+  longitude           Float
+  address             String
+  created_at          DateTime            @default(now())
+  updated_at          DateTime            @updatedAt
+  is_active           Boolean             @default(true)
+  is_deleted          Boolean             @default(false)
+  petrol_pump_admins  PetrolPumpAdmin[]
+  redemptions         Redemption[]
+  redemption_requests RedemptionRequest[]
+  transactions        Transaction[]
+}
+
+model PetrolPumpAdmin {
+  id             Int        @id @default(autoincrement())
+  admin_id       Int
+  petrol_pump_id Int
+  assigned_at    DateTime   @default(now())
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+  admin          Admin      @relation(fields: [admin_id], references: [id])
+  petrol_pump    PetrolPump @relation(fields: [petrol_pump_id], references: [id])
+
+  @@unique([admin_id, petrol_pump_id])
+}
+
+model Transaction {
+  id                      Int        @id @default(autoincrement())
+  customer_id             Int
+  admin_id                Int
+  petrol_pump_id          Int
+  amount                  Float
+  fuel_type               FuelType
+  reward_points_generated Float
+  created_at              DateTime   @default(now())
+  is_deleted              Boolean    @default(false)
+  updated_at              DateTime   @updatedAt
+  fuel_quantity           Decimal?   @db.Decimal(10, 2)
+  admin                   Admin      @relation(fields: [admin_id], references: [id])
+  customer                Customer   @relation(fields: [customer_id], references: [id])
+  petrol_pump             PetrolPump @relation(fields: [petrol_pump_id], references: [id])
+}
+
+model Redemption {
+  id              Int        @id @default(autoincrement())
+  customer_id     Int
+  admin_id        Int
+  petrol_pump_id  Int
+  points_redeemed Float
+  reward_type     String?
+  created_at      DateTime   @default(now())
+  is_deleted      Boolean    @default(false)
+  updated_at      DateTime   @updatedAt
+  amount_redeemed Decimal?   @db.Decimal(10, 2)
+  admin           Admin      @relation(fields: [admin_id], references: [id])
+  customer        Customer   @relation(fields: [customer_id], references: [id])
+  petrol_pump     PetrolPump @relation(fields: [petrol_pump_id], references: [id])
+}
+
+model RedemptionRequest {
+  id               Int                     @id @default(autoincrement())
+  customer_id      Int
+  requested_by_id  Int
+  approved_by_id   Int?
+  petrol_pump_id   Int
+  points_requested Float
+  reward_type      String?
+  status           RedemptionRequestStatus @default(PENDING)
+  requested_at     DateTime                @default(now())
+  approved_at      DateTime?
+  created_at       DateTime                @default(now())
+  updated_at       DateTime                @updatedAt
+  adminId          Int?
+  is_deleted       Boolean                 @default(false)
+  reason           String?
+  amount_redeemed  Decimal?                @db.Decimal(10, 2)
+  Admin            Admin?                  @relation(fields: [adminId], references: [id])
+  approved_by      Admin?                  @relation("ApprovedBy", fields: [approved_by_id], references: [id])
+  customer         Customer                @relation(fields: [customer_id], references: [id])
+  petrol_pump      PetrolPump              @relation(fields: [petrol_pump_id], references: [id])
+  requested_by     Admin                   @relation("RequestedBy", fields: [requested_by_id], references: [id])
+
+  @@index([status])
+}
+
+model Settings {
+  id         Int      @id @default(autoincrement())
+  key        String   @unique
+  value      String
+  updated_at DateTime @updatedAt
+}
+
+model AdminModule {
+  id         Int      @id @default(autoincrement())
+  name       String
+  key        String   @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model RedemptionLog {
+  id            Int      @id @default(autoincrement())
+  redemption_id Int
+  action        String
+  performed_by  Int
+  points        Float
+  reason        String?
+  created_at    DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  SUBADMIN
+}
+
+enum LoginStatus {
+  Online
+  Offline
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  CNG
+}
+
+enum RedemptionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}

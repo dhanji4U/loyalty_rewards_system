@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": "./src",
+    "paths": {
+      "@schemas/*": ["modules/schemas/*"],
+      "@config/*": ["config/*"],
+      "@middleware/*": ["middlewares/*"],
+      "@utils/*": ["utils/*"],
+      "@language/*": ["languages/*"],
+      "@user-controllers/*": ["modules/v1/user/controllers/*"],
+      "@user-crons/*": ["modules/v1/user/crons/*"],
+      "@user-validations": ["modules/v1/user/validation-rules.ts"]
+    },
+    "typeRoots": ["./node_modules/@types", "./@types"],
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*", "dist/scripts"],
+  "exclude": ["node_modules", "dist"]
+}
